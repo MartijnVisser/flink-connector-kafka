@@ -44,7 +44,7 @@ jobs:
       matrix:
         flink: &flink_versions [ 2.2.1, 2.3.0 ]
         jdk: &jdk_versions [ '11, 17, 21' ]
-    uses: apache/flink-connector-shared-utils/.github/workflows/ci.yml@ci_utils
+    uses: MartijnVisser/flink-connector-shared-utils/.github/workflows/ci.yml@FLINK-41846-shared-resolver
     with:
       flink_version: ${{ matrix.flink }}
       jdk_version: ${{ matrix.jdk }}
@@ -53,7 +53,7 @@ jobs:
       matrix:
         flink: *flink_versions
         jdk: *jdk_versions
-    uses: apache/flink-connector-shared-utils/.github/workflows/python_ci.yml@ci_utils
+    uses: MartijnVisser/flink-connector-shared-utils/.github/workflows/python_ci.yml@FLINK-41846-shared-resolver
     with:
       flink_version: ${{ matrix.flink }}
       jdk_version: ${{ matrix.jdk }}
