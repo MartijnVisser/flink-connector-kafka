@@ -66,7 +66,7 @@ class KafkaWriterStateSerializerTest {
                 SERIALIZER.deserialize(SERIALIZER.getVersion(), serialized);
         assertThat(deserialized).isEqualTo(state);
         assertThat(deserialized.getPrecommittedTransactionalIds())
-                .allMatch(transaction -> !transaction.hasKnownEpoch());
+                .allMatch(transaction -> !transaction.hasKnownProducerIdAndEpoch());
     }
 
     /** State written by version 2 has no producer id and epoch; both read back as unknown. */

@@ -141,7 +141,7 @@ class ProducerPoolImplITCase {
             CheckpointTransaction ongoing = producerPool.getOngoingTransactions().iterator().next();
             assertThat(ongoing.getTransactionalId()).isEqualTo(TRANSACTIONAL_ID);
             assertThat(ongoing.getCheckpointId()).isEqualTo(1L);
-            assertThat(ongoing.hasKnownEpoch()).isTrue();
+            assertThat(ongoing.hasKnownProducerIdAndEpoch()).isTrue();
             assertThat(ongoing.getProducerId()).isEqualTo(producer.getProducerId());
             assertThat(ongoing.getEpoch()).isEqualTo(producer.getEpoch());
         }

@@ -183,7 +183,7 @@ public class TransactionAbortStrategyContextImpl implements TransactionAbortStra
     @Override
     public boolean isPrecommittedTransactionSuperseded(String transactionalId) {
         CheckpointTransaction transaction = precommittedTransactions.get(transactionalId);
-        if (transaction == null || !transaction.hasKnownEpoch()) {
+        if (transaction == null || !transaction.hasKnownProducerIdAndEpoch()) {
             // state written before v3 did not record the epoch; keep the old behavior
             return false;
         }

@@ -373,7 +373,7 @@ public class ExactlyOnceKafkaWriterITCase extends KafkaWriterTestBase {
             stateOfCheckpoint1 = checkpoint1.f0;
             precommitted =
                     Iterables.getOnlyElement(stateOfCheckpoint1.getPrecommittedTransactionalIds());
-            assertThat(precommitted.hasKnownEpoch()).isTrue();
+            assertThat(precommitted.hasKnownProducerIdAndEpoch()).isTrue();
             assertThat(precommitted.getEpoch()).isEqualTo(checkpoint1.f1.getEpoch());
 
             // the committer commits checkpoint 1 and hands the id back to the pool

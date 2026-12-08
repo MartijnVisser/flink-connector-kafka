@@ -74,7 +74,7 @@ public class CheckpointTransaction {
     }
 
     /** Whether producer id and epoch were recorded when this transaction was snapshotted. */
-    public boolean hasKnownEpoch() {
+    public boolean hasKnownProducerIdAndEpoch() {
         return epoch != UNKNOWN_EPOCH && producerId != UNKNOWN_PRODUCER_ID;
     }
 
