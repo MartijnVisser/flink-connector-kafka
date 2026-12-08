@@ -22,9 +22,8 @@ import org.apache.flink.connector.kafka.sink.internal.TransactionOwnership;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,26 +68,13 @@ class KafkaWriterStateSerializerTest {
                 .allMatch(transaction -> !transaction.hasKnownProducerIdAndEpoch());
     }
 
-    /** State written by version 2 has no producer id and epoch; both read back as unknown. */
+    /**
+     * State written by the 5.1.0 serializer (version 2) has no producer id and epoch; both read
+     * back as unknown.
+     */
     @Test
     void testDeserializeVersion2() throws IOException {
-        final byte[] serializedV2;
-        try (final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                final DataOutputStream out = new DataOutputStream(baos)) {
-            out.writeUTF("idPrefix");
-            out.writeInt(3);
-            out.writeInt(4);
-            out.writeInt(TransactionOwnership.EXPLICIT_BY_WRITER_STATE.ordinal());
-            out.writeInt(2);
-            out.writeUTF("id1");
-            out.writeLong(5L);
-            out.writeUTF("id2");
-            out.writeLong(6L);
-            out.flush();
-            serializedV2 = baos.toByteArray();
-        }
-
-        assertThat(SERIALIZER.deserialize(2, serializedV2))
+        assertThat(SERIALIZER.deserialize(2, readFixture("kafka-writer-state-serializer-v2")))
                 .isEqualTo(
                         new KafkaWriterState(
                                 "idPrefix",
@@ -98,5 +84,28 @@ class KafkaWriterStateSerializerTest {
                                 Arrays.asList(
                                         new CheckpointTransaction("id1", 5L),
                                         new CheckpointTransaction("id2", 6L))));
+    }
+
+    /** Guards the version 3 layout against a later change that forgets to bump the version. */
+    @Test
+    void testDeserializeVersion3() throws IOException {
+        assertThat(SERIALIZER.deserialize(3, readFixture("kafka-writer-state-serializer-v3")))
+                .isEqualTo(
+                        new KafkaWriterState(
+                                "idPrefix",
+                                3,
+                                4,
+                                TransactionOwnership.EXPLICIT_BY_WRITER_STATE,
+                                Arrays.asList(
+                                        new CheckpointTransaction("id1", 5L, 1000L, (short) 7),
+                                        new CheckpointTransaction("id2", 6L))));
+    }
+
+    private static byte[] readFixture(String name) throws IOException {
+        try (InputStream in =
+                KafkaWriterStateSerializerTest.class.getClassLoader().getResourceAsStream(name)) {
+            assertThat(in).as("fixture %s", name).isNotNull();
+            return in.readAllBytes();
+        }
     }
 }
