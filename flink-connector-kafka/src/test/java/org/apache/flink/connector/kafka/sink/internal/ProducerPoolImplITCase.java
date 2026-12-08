@@ -25,9 +25,9 @@ import org.apache.flink.runtime.testutils.MiniClusterResourceConfiguration;
 import org.apache.flink.test.junit5.MiniClusterExtension;
 
 import org.apache.kafka.clients.admin.AdminClient;
-import org.apache.kafka.clients.admin.TransactionDescription;
 import org.apache.kafka.clients.admin.TransactionState;
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -167,13 +167,23 @@ class ProducerPoolImplITCase {
 
             // a later checkpoint reuses the id under a bumped epoch and never commits; the process
             // then crashes, leaving this transaction open on the broker
-            priorRun.getTransactionalProducer(supersededId, 3L).beginTransaction();
+            FlinkKafkaInternalProducer<byte[], byte[]> abandoned =
+                    priorRun.getTransactionalProducer(supersededId, 3L);
+            abandoned.beginTransaction();
+            abandoned
+                    .send(new ProducerRecord<>("abort-restored-transaction", new byte[] {1}))
+                    .get();
         }
 
         try (ProducerPoolImpl recoveredPool =
                         new ProducerPoolImpl(
                                 getProducerConfig(), INIT, List.of(stateOfCheckpoint1, kept));
                 AdminClient admin = AdminClient.create(getProducerConfig())) {
+            assertThat(
+                            AdminUtils.describeTransactions(admin, Set.of(supersededId))
+                                    .get(supersededId)
+                                    .state())
+                    .isEqualTo(TransactionState.ONGOING);
             int producersBeforeAbort = recoveredPool.getProducers().size();
 
             recoveredPool.abortRestoredTransaction(supersededId);
@@ -189,11 +199,11 @@ class ProducerPoolImplITCase {
             assertThat(recoveredPool.getProducers()).hasSize(producersBeforeAbort + 1);
 
             // the broker no longer holds an ONGOING transaction under the id
-            TransactionDescription description =
-                    AdminUtils.describeTransactions(admin, Set.of(supersededId)).get(supersededId);
-            assertThat(description == null || description.state() != TransactionState.ONGOING)
-                    .as("broker-side transaction %s must no longer be ongoing", supersededId)
-                    .isTrue();
+            assertThat(
+                            AdminUtils.describeTransactions(admin, Set.of(supersededId))
+                                    .get(supersededId)
+                                    .state())
+                    .isNotEqualTo(TransactionState.ONGOING);
 
             // recycleByTransactionId is still the direct release path
             recoveredPool.recycleByTransactionId(supersededId, false);
