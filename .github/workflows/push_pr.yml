@@ -59,3 +59,4 @@ jobs:
       jdk_version: ${{ matrix.jdk }}
 # Re-run to verify the final Maven version resolver (do not merge)
 # Re-run to verify the Flink resolver script (do not merge)
+# Re-run to verify the Maven resolver script (do not merge)
