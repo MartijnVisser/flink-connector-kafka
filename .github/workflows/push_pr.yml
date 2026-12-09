@@ -57,3 +57,4 @@ jobs:
     with:
       flink_version: ${{ matrix.flink }}
       jdk_version: ${{ matrix.jdk }}
+# Re-run to verify the final Maven version resolver (do not merge)
