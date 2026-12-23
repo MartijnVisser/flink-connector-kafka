@@ -425,7 +425,7 @@ under the License.
 						</goals>
 						<phase>verify</phase>
 						<configuration>
-							<ignoredUnusedDeclaredDependencies>org.apache.flink:flink-csv,org.apache.flink:flink-table-planner_${scala.binary.version}
+							<ignoredUnusedDeclaredDependencies>org.apache.flink:flink-csv,org.apache.flink:flink-table-planner_${scala.binary.version},org.apache.logging.log4j:log4j-slf4j-impl
 							</ignoredUnusedDeclaredDependencies>
 						</configuration>
 					</execution>
